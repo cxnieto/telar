@@ -1,0 +1,14 @@
+appId: com.cxnieto.telar
+productName: Telar
+directories: { output: release, buildResources: resources }
+files: [out/**, package.json, '!node_modules/**/*.{md,map,pdb}', '!node_modules/node-pty/{deps,src,third_party,scripts}/**', '!node_modules/node-pty/prebuilds/darwin-*/**', '!node_modules/node-pty/prebuilds/win32-arm64/**', '!node_modules/typescript/**', '!node_modules/@typescript/**']
+asarUnpack: ['node_modules/pyright/**', 'node_modules/@vscode/ripgrep-*/**', 'node_modules/node-pty/**']
+# electron-builder drops *.d.ts from node_modules, and TypeScript needs its lib files at run time.
+extraResources: [{ from: resources/kernel.py, to: kernel.py }, { from: node_modules/@typescript, to: typescript }]
+npmRebuild: false
+publish: null
+win:
+  icon: resources/icon.ico
+  target: [{ target: nsis, arch: [x64] }, { target: zip, arch: [x64] }]
+nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true }
+linux: { target: AppImage, icon: resources/icon.png, category: Development }

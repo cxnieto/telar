@@ -1,0 +1,1 @@
+export const parse = (text: string) => JSON.parse(text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_m, s) => s ?? '').replace(/("(?:\\.|[^"\\])*")|,(\s*[}\]])/g, (_m, s, e) => s ?? e))
