@@ -99,4 +99,8 @@ export function resolveCommand(cmd: string, args: string[]): { file: string; arg
 }
 
 export const SECRET_FILE = /(^|[\\/])(\.env(\..+)?|\.npmrc|\.netrc|\.pypirc|id_(rsa|ed25519|ecdsa|dsa)|credentials(\.json)?|secrets?\.(json|ya?ml|toml)|.+\.(pem|key|pfx|p12|keystore|jks))$/i
-export const isSecretFile = (p: string) => SECRET_FILE.test(p) && !/\.(example|sample|template)$/i.test(p)
+export const isSecretFile = (p: string) => {
+  // Windows opens the same file with dots, spaces or a stream name at the end.
+  const name = p.replace(/(?:::\$data|[ .]+)+$/i, '')
+  return SECRET_FILE.test(name) && !/\.(example|sample|template)$/i.test(name)
+}

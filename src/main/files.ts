@@ -77,8 +77,9 @@ export async function guard(rel: string): Promise<string> {
   if (!inside(ctx.root, full)) throw new Error('Path is outside the open folder')
   let probe = full
   while (!fs.existsSync(probe) && probe !== path.dirname(probe)) probe = path.dirname(probe)
-  if (!inside(await fsp.realpath(ctx.root), await fsp.realpath(probe))) throw new Error('Path is outside the open folder')
-  if (isSecretFile(full)) throw new Error('This file may contain secrets, so it is not available to the AI')
+  const real = await fsp.realpath(probe)
+  if (!inside(await fsp.realpath(ctx.root), real)) throw new Error('Path is outside the open folder')
+  if (isSecretFile(full) || isSecretFile(real)) throw new Error('This file may contain secrets, so it is not available to the AI')
   return full
 }
 

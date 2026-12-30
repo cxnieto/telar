@@ -46,6 +46,7 @@ describe('secrets', () => {
   it('spots secret files but not their examples', async () => {
     const { isSecretFile } = await import('../src/main/ctx')
     for (const f of ['.env', 'a/.env.local', 'C:\\x\\.env', 'server.pem', '.ssh/id_ed25519', 'credentials.json']) expect(isSecretFile(f), f).toBe(true)
+    for (const f of ['.env.', '.env ', '.env::$DATA', 'a/server.pem..']) expect(isSecretFile(f), f).toBe(true)
     for (const f of ['.env.example', 'environment.ts', 'keyboard.ts', 'key.py']) expect(isSecretFile(f), f).toBe(false)
   })
 })
@@ -81,4 +82,23 @@ describe('renderer helpers', () => {
   it('parses commented json without touching strings', async () => { const { parse } = await import('../src/renderer/src/jsonc'); expect(parse('{ // c\n "a": "http://x, ]", /* b */ "b": [1, 2,], }')).toEqual({ a: 'http://x, ]', b: [1, 2] }) })
   it('splits run commands with quotes', async () => { const { splitCommand } = await import('../src/renderer/src/langs'); expect(splitCommand('g++ "my file.cpp" -o out && "out dir/a"')).toEqual([['g++', 'my file.cpp', '-o', 'out'], ['out dir/a']]) })
   it('detects languages', async () => { const { langOf } = await import('../src/renderer/src/langs'); expect(['a.py', 'Dockerfile', '.env.local', 'x.unknown', 'CMakeLists.txt', 'a.tsx'].map(langOf)).toEqual(['python', 'docker', 'dotenv', 'plaintext', 'cmake', 'tsx']) })
+})
+
+describe('what the AI may read', () => {
+  it('does not follow a link to a secret or out of the folder', async () => {
+    const [fs, os, path] = [await import('node:fs'), await import('node:os'), await import('node:path')]
+    const { ctx, trust } = await import('../src/main/ctx')
+    const { guard } = await import('../src/main/files')
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'telar-')))
+    const root = path.join(dir, 'open')
+    fs.mkdirSync(root)
+    for (const f of ['open/.env', 'open/a.txt', 'outside.txt']) fs.writeFileSync(path.join(dir, f), 'x')
+    try { fs.symlinkSync(path.join(root, '.env'), path.join(root, 'notes.txt')); fs.symlinkSync(path.join(dir, 'outside.txt'), path.join(root, 'out.txt')) } catch { return }
+    ctx.root = root
+    await trust(root)
+    await expect(guard('a.txt')).resolves.toBe(path.join(root, 'a.txt'))
+    await expect(guard('notes.txt')).rejects.toThrow('secrets')
+    await expect(guard('out.txt')).rejects.toThrow('outside')
+    ctx.root = ''
+  })
 })
